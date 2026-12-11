@@ -17,6 +17,7 @@ BarWidget {
   property string selectedName: ""
   property string selectedAddress: ""
   property string selectedDeviceId: ""
+  property string selectedPort: ""
   property bool receiverAvailable: false
   property bool pairingRequired: false
   property bool pairingPromptActive: false
@@ -29,6 +30,7 @@ BarWidget {
   property bool deliberateStop: false
   property string queuedPairCode: ""
   property string pendingStartPairCode: ""
+  property bool pendingStartAfterDiscovery: false
   property bool pairingAttemptInFlight: false
 
   readonly property bool mirroring: mirrorProcess.running
@@ -36,7 +38,7 @@ BarWidget {
 
   readonly property var mirroredProperties: [
     "bar", "settings", "receivers", "selectedName", "selectedAddress",
-    "selectedDeviceId", "receiverAvailable", "pairingRequired", "pairingPromptActive", "discoveryError", "streamError", "mirroring",
+    "selectedDeviceId", "selectedPort", "receiverAvailable", "pairingRequired", "pairingPromptActive", "discoveryError", "streamError", "mirroring",
     "networkDescription", "firewallError", "firewallManaged"
   ]
 
@@ -96,22 +98,24 @@ BarWidget {
         name: fields[0],
         address: fields[1],
         deviceId: fields[2] || "",
-        paired: fields[3] === "1"
+        paired: fields[3] === "1",
+        port: fields[4] || ""
       })
     }
     return found
   }
 
-  function selectReceiver(name, address, deviceId) {
+  function selectReceiver(name, address, deviceId, port) {
     root.selectedName = name
     root.selectedAddress = address
     root.selectedDeviceId = deviceId || ""
+    root.selectedPort = port ? String(port) : ""
     root.receiverAvailable = true
     root.pairingPromptActive = false
     for (var i = 0; i < root.receivers.length; i++) {
       if (root.receivers[i].address === address) root.pairingRequired = !root.receivers[i].paired
     }
-    saveProcess.command = [root.ctlPath, "save", name, address, root.selectedDeviceId]
+    saveProcess.command = [root.ctlPath, "save", name, address, root.selectedDeviceId, root.selectedPort]
     saveProcess.running = true
     root.checkPairing()
     root.refreshFirewallState()
@@ -213,10 +217,15 @@ BarWidget {
     if (vaapiDriver !== "") command.push("LIBVA_DRIVER_NAME=" + vaapiDriver)
     command.push(executable)
     command.push("-target", root.selectedAddress)
+    // Receivers such as Xiaomi TVs advertise their AirPlay listener on a
+    // non-default port; DoubleTake defaults to 7000 and would be refused.
+    if (/^\d{1,5}$/.test(root.selectedPort) && Number(root.selectedPort) > 0 && Number(root.selectedPort) < 65536)
+      command.push("-port", root.selectedPort)
+    if (/^[0-9A-Fa-f:]{2,64}$/.test(root.selectedDeviceId)) command.push("-device-id", root.selectedDeviceId)
     command.push("-port-range", portRange, "-video-codec", codec, "-hwaccel", encoder, "-fps", String(fps), "-target-latency-ms", String(latency))
     if (!root.boolSetting("audio", false)) command.push("-no-audio")
     if (pairCode !== "") command.push("-pair", "-code", pairCode)
-    return [root.runnerPath, "--timeout", "120", "--"].concat(command)
+    return [root.runnerPath, "--timeout", "0", "--"].concat(command)
   }
 
   function launchStream(pairCode) {
@@ -238,7 +247,18 @@ BarWidget {
       root.open()
       return "no-receiver"
     }
-    if ((pairCode || "") === "") root.pairingPromptActive = true
+    if (root.selectedPort === "") {
+      // A saved target from an older version has no port. Discover it first so
+      // the receiver's advertised port is used instead of DoubleTake's 7000.
+      root.pendingStartPairCode = pairCode || ""
+      root.pendingStartAfterDiscovery = true
+      root.discover()
+      return "discovering-port"
+    }
+    // Do not ask for a PIN before connecting: many receivers (for example
+    // Xiaomi TVs) accept a direct connection. The PIN prompt is revealed only
+    // if the connection attempt actually fails.
+    if ((pairCode || "") === "") root.pairingPromptActive = false
     root.pendingStartPairCode = pairCode || ""
     if (root.boolSetting("alwaysPromptForCapture", true) && root.selectedDeviceId !== "") {
       clearRestoreProcess.command = [root.ctlPath, "clear-restore", root.selectedDeviceId]
@@ -305,6 +325,7 @@ BarWidget {
           root.selectedName = fields[0]
           root.selectedAddress = fields[1]
           root.selectedDeviceId = fields[2] || ""
+          root.selectedPort = fields[3] || ""
           root.receiverAvailable = false
           root.checkPairing()
         }
@@ -330,8 +351,8 @@ BarWidget {
     onExited: function(code) {
       if (code === 0) {
         var fields = String(networkProcess.outText).trim().split("\t")
-        root.networkDescription = fields.length >= 4
-          ? ((fields[1] || fields[0]) + " · " + (fields[2] || fields[0]) + " · " + fields[3]) : ""
+        root.networkDescription = fields.length >= 4 && fields[3] !== ""
+          ? (fields[0] + " · " + fields[3]) : ""
       } else root.networkDescription = ""
       networkProcess.outText = ""
       root.injectPanel()
@@ -466,14 +487,37 @@ BarWidget {
     onExited: function(code) {
       if (code === 0) {
         root.receivers = root.parseReceivers(discoverProcess.outText)
+        for (var i = 0; i < root.receivers.length; i++) {
+          if (root.receivers[i].address === root.selectedAddress && root.receivers[i].port !== "") {
+            var portChanged = root.selectedPort !== root.receivers[i].port
+            root.selectedPort = root.receivers[i].port
+            if (portChanged && !saveProcess.running) {
+              saveProcess.command = [root.ctlPath, "save", root.selectedName, root.selectedAddress, root.selectedDeviceId, root.selectedPort]
+              saveProcess.running = true
+            }
+          }
+        }
         root.receiverAvailable = root.selectedAddress !== "" && root.receivers.some(function(receiver) {
           return receiver.address === root.selectedAddress
         })
         root.discoveryError = root.receivers.length === 0 ? root.t("noReceivers") : ""
+        if (root.pendingStartAfterDiscovery) {
+          root.pendingStartAfterDiscovery = false
+          var pendingCode = root.pendingStartPairCode
+          root.pendingStartPairCode = ""
+          if (root.selectedPort !== "") Qt.callLater(function() { root.start(pendingCode) })
+          else {
+            root.pairingPromptActive = true
+            root.streamError = root.t("receiverPortUnknown")
+            root.injectPanel()
+          }
+        }
       } else {
         root.receivers = []
         root.receiverAvailable = false
         root.discoveryError = String(discoverProcess.errText).trim() || root.t("discoveryFailed")
+        root.pendingStartAfterDiscovery = false
+        root.pendingStartPairCode = ""
       }
       discoverProcess.outText = ""
       discoverProcess.errText = ""
@@ -493,13 +537,17 @@ BarWidget {
         root.queuedPairCode = ""
         Qt.callLater(function() { root.start(codeToUse) })
       } else if (!wasDeliberate && code !== 0) {
-        if (root.pairingAttemptInFlight) {
-          root.pairingAttemptInFlight = false
-          pairingCompleteTimer.stop()
-          root.setReceiverPairing(root.selectedAddress, false)
-          root.pairingPromptActive = true
+        if (root.pairingAttemptInFlight) root.setReceiverPairing(root.selectedAddress, false)
+        root.pairingAttemptInFlight = false
+        pairingCompleteTimer.stop()
+        root.pairingRequired = true
+        root.pairingPromptActive = true
+        var detail = String(mirrorProcess.errText).trim()
+        if (detail !== "") {
+          var detailLines = detail.split("\n")
+          detail = detailLines[detailLines.length - 1].slice(0, 240)
         }
-        root.streamError = root.t("connectionFailed", { code: code })
+        root.streamError = root.t("connectionFailed", { code: code }) + (detail === "" ? "" : " " + root.t("connectionDetail", { detail: detail }))
         root.notify(root.t("connectionFailedTitle"), root.streamError)
       }
       mirrorProcess.errText = ""
@@ -527,7 +575,11 @@ BarWidget {
     function close(): void { root.close() }
     function discover(): void { root.discover() }
     function select(name: string, address: string, deviceId: string): string {
-      root.selectReceiver(name, address, deviceId)
+      var port = ""
+      for (var i = 0; i < root.receivers.length; i++) {
+        if (root.receivers[i].address === address) port = root.receivers[i].port
+      }
+      root.selectReceiver(name, address, deviceId, port)
       return "selected " + name + " (" + address + ")"
     }
     function unselect(): void { root.clearSelection() }

@@ -12,8 +12,11 @@ lets you pair, start, stop, or forget a receiver from the Omarchy bar.
 ## Features
 
 - Discovers AirPlay receivers through mDNS/Avahi.
+- Uses the AirPlay port each receiver advertises, so TVs with a non-default
+  port (such as Xiaomi TVs on port 47000) work without manual configuration.
 - Starts and stops desktop mirroring from the bar.
-- Pairs new receivers with the PIN displayed by the receiver.
+- Pairs new receivers with the PIN displayed by the receiver. Receivers that
+  need no PIN, such as many Xiaomi TVs, connect directly.
 - Lets you select, unselect, and forget individual receivers.
 - Shows the Wayland screen/window/region picker for every new session by
   default.
@@ -132,10 +135,12 @@ Click the AirPlay icon in the bar to open or close the receiver list. Click a
 receiver row to select it; click that row again to clear the selection. Use the
 screen icon on the right to start or stop mirroring.
 
-For a new receiver, select it and press the screen icon once. Enter the PIN
-shown by the receiver, then choose **Pair & connect**. DoubleTake stores the
-receiver credential in `~/.config/doubletake/credentials.json` for later use.
-The PIN field is only shown after a connection has been attempted.
+For a new receiver, select it and press the screen icon once. Receivers that
+accept a direct connection (many Xiaomi TVs and other AirPlay-compatible TVs)
+start mirroring immediately. If the connection fails and the receiver shows a
+PIN, enter it and choose **Pair & connect**. DoubleTake stores the receiver
+credential in `~/.config/doubletake/credentials.json` for later use. The PIN
+field is revealed only after a connection attempt has failed.
 
 The trash icon is shown only for paired receivers. It removes that receiver's
 saved DoubleTake credential, so the next connection must pair again. It does
