@@ -31,11 +31,22 @@ Omarchy AirPlay 投屏插件（适配小米电视）。
 - **连接失败显示具体原因**：状态栏会给出 DoubleTake 的错误详情，方便排查。
 - **子进程不再阻塞终端**：启动 DoubleTake 时使用 `stdin=DEVNULL`，避免后台进程等待输入。
 
+## Omarchy 4.5 / 4.6+ 兼容性
+
+本项目已适配 Omarchy 4.5 / 4.6+（Qt 6.12）：
+
+- **颜色引用**：使用 `import qs.Commons as Commons` 并通过 `Commons.Color.*` 访问主题色，
+  避免 Qt 6.12 新增的 `QtQuick.Color` 类型遮蔽裸 `Color` 引用。
+- **垂直状态栏**：读取 `root.vertical`、`root.barSize` 和 `root.fixedEdge`，在左侧 / 右侧
+  状态栏中使用与状态栏厚度一致的正方形图标槽位，顶部 / 底部状态栏保持原有横向布局。
+- 通过 `omarchy plugin validate` 与 `qmllint` 静态检查。
+
 ## 功能特性
 
 - 通过 mDNS/Avahi 发现 AirPlay 接收设备。
 - 使用每台设备实际广播的 AirPlay 端口，兼容非默认端口设备（如端口 `47000` 的小米电视）。
 - 在状态栏直接开始 / 停止桌面镜像投屏。
+- 支持顶部 / 底部横向状态栏，以及 Omarchy 4.5+ 的左侧 / 右侧垂直状态栏。
 - 支持带 PIN 的接收设备；免 PIN 设备（如多数小米电视）可直接连接。
 - 可选择、取消选择、忘记单台接收设备。
 - **独立的音频开关**：面板下方的 **Send audio** 开关可单独开启或关闭音频，不影响视频；

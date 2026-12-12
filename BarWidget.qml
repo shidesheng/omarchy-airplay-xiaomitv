@@ -38,6 +38,14 @@ BarWidget {
   readonly property bool mirroring: mirrorProcess.running
   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
 
+  // Omarchy 4.5 / 4.6+ supports left and right bars. A vertical bar exposes
+  // root.vertical, root.barSize and root.fixedEdge through the BarWidget base;
+  // use a square slot sized to the bar thickness there so the AirPlay glyph
+  // stays centered, and keep the horizontal status slot on top/bottom bars.
+  readonly property bool verticalBar: root.vertical
+  readonly property real barSlotSize: root.vertical ? root.barSize : Style.bar.statusSlot
+  readonly property string barEdge: root.fixedEdge
+
   readonly property var mirroredProperties: [
     "bar", "settings", "receivers", "selectedName", "selectedAddress",
     "selectedDeviceId", "selectedPort", "audioEnabled", "receiverAvailable", "pairingRequired", "pairingPromptActive", "discoveryError", "streamError", "mirroring",
@@ -609,8 +617,8 @@ BarWidget {
     }
   }
 
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  implicitWidth: root.verticalBar ? root.barSize : button.implicitWidth
+  implicitHeight: root.verticalBar ? root.barSlotSize : button.implicitHeight
 
   IpcHandler {
     target: "io.github.etroll.omarchy-airplay"
@@ -646,7 +654,7 @@ BarWidget {
     text: "󰐨"
     active: root.mirroring
     dimmed: !root.mirroring
-    slotSize: Style.bar.statusSlot
+    slotSize: root.barSlotSize
     fontSize: Style.font.icon
     tooltipText: root.mirroring
       ? root.t("tooltipMirroring", { name: root.selectedName })

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "i18n/I18n.js" as I18n
 
@@ -28,7 +29,7 @@ Panel {
   property string firewallError: ""
   property bool firewallManaged: false
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.45)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property string localeName: Qt.locale().name
@@ -84,7 +85,7 @@ Panel {
             iconComponent: Component {
               Text {
                 text: "󰐨"
-                color: root.mirroring ? Color.accent : root.foreground
+                color: root.mirroring ? Commons.Color.accent : root.foreground
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.display
               }
@@ -95,7 +96,7 @@ Panel {
                 iconText: "󰑐"
                 tooltipText: root.t("discoverReceivers")
                 foreground: root.foreground
-                hoverColor: Color.accent
+                hoverColor: Commons.Color.accent
                 fontFamily: root.fontFamily
                 onClicked: if (root.hostWidget) root.hostWidget.discover()
               }
@@ -107,7 +108,7 @@ Panel {
             width: parent.width
             text: root.streamError
             textFormat: Text.PlainText
-            color: Color.urgent
+            color: Commons.Color.urgent
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
@@ -126,7 +127,7 @@ Panel {
             width: parent.width
             text: root.discoveryError
             textFormat: Text.PlainText
-            color: root.discoveryError === root.t("noReceivers") ? root.dim : Color.urgent
+            color: root.discoveryError === root.t("noReceivers") ? root.dim : Commons.Color.urgent
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
@@ -146,10 +147,10 @@ Panel {
               implicitHeight: receiverContent.implicitHeight + Style.spacing.lg * 2
               radius: Style.cornerRadius
               color: selected
-                ? Style.hoverFillFor(Color.accent, root.foreground)
+                ? Style.hoverFillFor(Commons.Color.accent, root.foreground)
                 : (hovered ? Style.hoverFillFor(root.foreground, root.foreground) : "transparent")
               border.width: selected ? 1 : 0
-              border.color: selected ? Color.accent : "transparent"
+              border.color: selected ? Commons.Color.accent : "transparent"
 
               Item {
                 id: receiverContent
@@ -163,7 +164,7 @@ Panel {
                 Text {
                   id: receiverGlyph
                   text: receiverRow.paired ? "󰄬" : "󰐨"
-                  color: receiverRow.paired ? Color.accent : root.dim
+                  color: receiverRow.paired ? Commons.Color.accent : root.dim
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.icon
                   anchors.verticalCenter: parent.verticalCenter
@@ -228,7 +229,7 @@ Panel {
                     iconText: root.mirroring && receiverRow.selected ? "󰓛" : "󰐨"
                     tooltipText: root.mirroring && receiverRow.selected ? root.t("stopTooltip") : root.t("mirrorTooltip")
                     foreground: root.foreground
-                    hoverColor: root.mirroring && receiverRow.selected ? Color.urgent : Color.accent
+                    hoverColor: root.mirroring && receiverRow.selected ? Commons.Color.urgent : Commons.Color.accent
                     fontFamily: root.fontFamily
                     onClicked: {
                       if (!root.hostWidget) return
@@ -244,7 +245,7 @@ Panel {
                     iconText: "󰆴"
                     tooltipText: root.t("forgetTooltip")
                     foreground: root.foreground
-                    hoverColor: Color.urgent
+                    hoverColor: Commons.Color.urgent
                     visible: receiverRow.paired
                     fontFamily: root.fontFamily
                     onClicked: if (root.hostWidget) root.hostWidget.forgetReceiver(receiverRow.modelData)
@@ -339,7 +340,7 @@ Panel {
             text: root.firewallManaged
               ? root.t("firewallManaged", { address: root.selectedAddress })
               : root.t("firewallHelp", { address: root.selectedAddress })
-            color: root.firewallManaged ? Color.accent : root.dim
+            color: root.firewallManaged ? Commons.Color.accent : root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
@@ -350,7 +351,7 @@ Panel {
             width: parent.width
             text: root.firewallError
             textFormat: Text.PlainText
-            color: Color.urgent
+            color: Commons.Color.urgent
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
