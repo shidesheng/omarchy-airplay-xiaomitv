@@ -43,6 +43,10 @@ var messages = {
     firewallAllowed: "Allowed UDP media traffic from {address}.",
     firewallAllowFailed: "Could not add the UFW rule. Check that UFW and Polkit are available, then try again.",
     firewallRemoveFailed: "The UFW rule was not removed, so the receiver pairing was kept.",
+    audio: "AUDIO",
+    sendAudioHelp: "Send receiver audio separately from video. Toggling this while mirroring restarts the stream so the change takes effect.",
+    sendAudioOn: "Send audio: On",
+    sendAudioOff: "Send audio: Off",
     tooltipMirroring: "AirPlay mirroring to {name}",
     tooltipChoose: "Choose an AirPlay receiver"
   },
@@ -88,6 +92,10 @@ var messages = {
     firewallAllowed: "Tillot UDP-medietrafikk fra {address}.",
     firewallAllowFailed: "Kunne ikke legge til UFW-regelen. Sjekk at UFW og Polkit er tilgjengelige, og prøv igjen.",
     firewallRemoveFailed: "UFW-regelen ble ikke fjernet, så mottakerparingen ble beholdt.",
+    audio: "LYD",
+    sendAudioHelp: "Send mottakerlyd uavhengig av video. Endring under speiling starter strømmen på nytt slik at den trer i kraft.",
+    sendAudioOn: "Send lyd: På",
+    sendAudioOff: "Send lyd: Av",
     tooltipMirroring: "AirPlay-speiling til {name}",
     tooltipChoose: "Velg en AirPlay-mottaker"
   }

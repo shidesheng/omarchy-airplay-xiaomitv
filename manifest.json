@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.etroll.omarchy-airplay",
   "name": "AirPlay Mirror",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "author": "Karl Løland",
   "license": "MIT",
   "description": "Discover AirPlay receivers and mirror the Omarchy desktop with DoubleTake.",
@@ -96,7 +96,7 @@
         "type": "boolean",
         "label": "Mirror audio",
         "defaultValue": false,
-        "description": "Disabled by default while audio support in DoubleTake is experimental."
+        "description": "Default audio state for new sessions. The Send audio button in the panel toggles audio at any time."
       },
       {
         "key": "alwaysPromptForCapture",

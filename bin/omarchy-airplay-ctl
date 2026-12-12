@@ -106,6 +106,19 @@ def main():
  if q=="discover":return discovery()
  if q=="network":return network()
  if q in ("firewall-load","firewall-save","firewall-clear"):return firewall(q,a)
+ if q in ("audio-load","audio-save"):
+  try:d=dfd("omarchy-airplay",q=="audio-save")
+  except FileNotFoundError:raise SystemExit(1)
+  try:
+   if q=="audio-load":
+    z=read(d,"audio.state",8)
+    if z is None:raise SystemExit(1)
+    sys.stdout.write("1" if z.strip()==b"1" else "0")
+   else:
+    if len(a)!=1 or a[0]not in("0","1"):die("Invalid audio state")
+    write(d,"audio.state",a[0].encode())
+  finally:os.close(d)
+  return
  if q in ("load","save","clear"):
   d=dfd("omarchy-airplay",q=="save")
   try:

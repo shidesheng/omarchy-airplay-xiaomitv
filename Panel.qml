@@ -17,6 +17,7 @@ Panel {
   property string selectedName: ""
   property string selectedAddress: ""
   property string selectedDeviceId: ""
+  property bool audioEnabled: false
   property bool receiverAvailable: false
   property bool pairingRequired: false
   property bool pairingPromptActive: false
@@ -251,6 +252,29 @@ Panel {
                 }
               }
             }
+          }
+
+          PanelSeparator { foreground: root.foreground }
+
+          PanelSectionHeader {
+            text: root.t("audio")
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+          }
+
+          Text {
+            width: parent.width
+            text: root.t("sendAudioHelp")
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+
+          Button {
+            width: parent.width
+            text: root.audioEnabled ? root.t("sendAudioOn") : root.t("sendAudioOff")
+            onClicked: if (root.hostWidget) root.hostWidget.toggleAudio()
           }
 
           PanelSectionHeader {

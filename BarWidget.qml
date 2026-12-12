@@ -18,6 +18,8 @@ BarWidget {
   property string selectedAddress: ""
   property string selectedDeviceId: ""
   property string selectedPort: ""
+  property bool audioEnabled: false
+  property bool pendingAudioRestart: false
   property bool receiverAvailable: false
   property bool pairingRequired: false
   property bool pairingPromptActive: false
@@ -38,7 +40,7 @@ BarWidget {
 
   readonly property var mirroredProperties: [
     "bar", "settings", "receivers", "selectedName", "selectedAddress",
-    "selectedDeviceId", "selectedPort", "receiverAvailable", "pairingRequired", "pairingPromptActive", "discoveryError", "streamError", "mirroring",
+    "selectedDeviceId", "selectedPort", "audioEnabled", "receiverAvailable", "pairingRequired", "pairingPromptActive", "discoveryError", "streamError", "mirroring",
     "networkDescription", "firewallError", "firewallManaged"
   ]
 
@@ -194,7 +196,8 @@ BarWidget {
         name: receiver.name,
         address: receiver.address,
         deviceId: receiver.deviceId,
-        paired: receiver.address === address ? paired : receiver.paired
+        paired: receiver.address === address ? paired : receiver.paired,
+        port: receiver.port
       })
     }
     root.receivers = updated
@@ -223,7 +226,7 @@ BarWidget {
       command.push("-port", root.selectedPort)
     if (/^[0-9A-Fa-f:]{2,64}$/.test(root.selectedDeviceId)) command.push("-device-id", root.selectedDeviceId)
     command.push("-port-range", portRange, "-video-codec", codec, "-hwaccel", encoder, "-fps", String(fps), "-target-latency-ms", String(latency))
-    if (!root.boolSetting("audio", false)) command.push("-no-audio")
+    if (!root.audioEnabled) command.push("-no-audio")
     if (pairCode !== "") command.push("-pair", "-code", pairCode)
     return [root.runnerPath, "--timeout", "0", "--"].concat(command)
   }
@@ -297,7 +300,26 @@ BarWidget {
     return root.start("")
   }
 
+  function toggleAudio() {
+    root.audioEnabled = !root.audioEnabled
+    audioSaveProcess.command = [root.ctlPath, "audio-save", root.audioEnabled ? "1" : "0"]
+    audioSaveProcess.running = true
+    // DoubleTake only reads -no-audio at startup, so restart an active
+    // session to apply the change immediately. The capture selection was
+    // already cleared for this session, so the portal picker reappears if it
+    // is configured to.
+    if (root.mirroring) {
+      root.pendingAudioRestart = true
+      root.stop(true)
+    }
+    root.injectPanel()
+    return root.audioEnabled ? "audio-on" : "audio-off"
+  }
+
   Component.onCompleted: {
+    root.audioEnabled = root.boolSetting("audio", false)
+    audioLoadProcess.command = [root.ctlPath, "audio-load"]
+    audioLoadProcess.running = true
     loadProcess.command = [root.ctlPath, "load"]
     loadProcess.running = true
     root.discover()
@@ -309,6 +331,7 @@ BarWidget {
     firewallAllowProcess.running = false; firewallLookupForForgetProcess.running = false; firewallRemoveProcess.running = false
     saveProcess.running = false; clearProcess.running = false; clearRestoreProcess.running = false
     pairingCheckProcess.running = false; forgetProcess.running = false; discoverProcess.running = false; mirrorProcess.running = false
+    audioLoadProcess.running = false; audioSaveProcess.running = false
   }
 
   onBarChanged: root.injectPanel()
@@ -437,6 +460,23 @@ BarWidget {
     stderr: StdioCollector { waitForEnd: true }
   }
 
+  Process {
+    id: audioLoadProcess
+    property string outText: ""
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: audioLoadProcess.outText = text }
+    onExited: function(code) {
+      var value = String(audioLoadProcess.outText).trim()
+      if (code === 0 && (value === "0" || value === "1")) root.audioEnabled = value === "1"
+      audioLoadProcess.outText = ""
+      root.injectPanel()
+    }
+  }
+
+  Process {
+    id: audioSaveProcess
+    stderr: StdioCollector { waitForEnd: true }
+  }
+
   Process { id: clearProcess }
 
   Process {
@@ -532,7 +572,10 @@ BarWidget {
     onExited: function(code) {
       var wasDeliberate = root.deliberateStop
       root.deliberateStop = false
-      if (root.queuedPairCode !== "") {
+      if (root.pendingAudioRestart) {
+        root.pendingAudioRestart = false
+        Qt.callLater(function() { root.launchStream("") })
+      } else if (root.queuedPairCode !== "") {
         var codeToUse = root.queuedPairCode
         root.queuedPairCode = ""
         Qt.callLater(function() { root.start(codeToUse) })
@@ -586,6 +629,8 @@ BarWidget {
     function start(): string { return root.start("") }
     function stop(): string { return root.stop() }
     function toggle(): string { return root.toggleStream() }
+    function toggleAudio(): string { return root.toggleAudio() }
+    function audio(): string { return root.audioEnabled ? "audio-on" : "audio-off" }
     function pair(code: string): string { return root.pair(code) }
     function status(): string {
       if (root.mirroring) return "mirroring " + root.selectedName + " (" + root.selectedAddress + ")"
