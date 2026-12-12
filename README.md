@@ -1,4 +1,6 @@
-# Omarchy AirPlay 投屏（适配小米电视）
+# omarchy-airplay-xiaomitv
+
+Omarchy AirPlay 投屏插件（适配小米电视）。
 
 一个 Omarchy 状态栏插件：发现局域网内的 AirPlay 接收设备，并通过
 [DoubleTake](https://github.com/omarroth/doubletake) 把 Wayland 桌面镜像投屏出去。
@@ -107,15 +109,15 @@ systemctl is-active avahi-daemon
 ### 从 GitHub 安装
 
 ```sh
-omarchy plugin add https://github.com/shidesheng/omarchy-airplay.git --enable
+omarchy plugin add https://github.com/shidesheng/omarchy-airplay-xiaomitv.git --enable
 omarchy bar move io.github.etroll.omarchy-airplay --section right
 ```
 
 第一条命令会把插件以用户副本的形式安装到 `~/.config/omarchy/plugins/` 下，
 不会修改 Omarchy 自带的文件。
 
+> 本仓库：<https://github.com/shidesheng/omarchy-airplay-xiaomitv>（含小米电视适配）。
 > 上游原仓库：<https://github.com/ETroll/omarchy-airplay>。
-> 本仓库（含小米电视适配）是它的 fork。
 
 ### 从 Omarchy 插件市场安装
 
@@ -127,8 +129,8 @@ omarchy bar move io.github.etroll.omarchy-airplay --section right
 本地开发时，克隆仓库并链接到用户插件目录：
 
 ```sh
-git clone https://github.com/shidesheng/omarchy-airplay.git
-cd omarchy-airplay
+git clone https://github.com/shidesheng/omarchy-airplay-xiaomitv.git
+cd omarchy-airplay-xiaomitv
 ln -s "$PWD" ~/.config/omarchy/plugins/io.github.etroll.omarchy-airplay
 omarchy-shell shell rescanPlugins
 omarchy bar move io.github.etroll.omarchy-airplay --section right
