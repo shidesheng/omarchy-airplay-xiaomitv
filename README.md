@@ -54,7 +54,7 @@ Omarchy AirPlay 投屏插件（适配小米电视）。
 - 默认每次新会话都弹出 Wayland 屏幕 / 窗口 / 区域选择器。
 - 可配置编码格式、硬件编码器、帧率、延迟、音频和 UDP 端口范围。
 - 内置英文与挪威语（Bokmål / Nynorsk）界面，可按需扩展其他语言。
-- 提供 `io.github.etroll.omarchy-airplay` IPC 命令，便于绑定快捷键或脚本调用。
+- 提供 `io.github.shidesheng.omarchy-airplay-xiaomitv` IPC 命令，便于绑定快捷键或脚本调用。
 
 ## 环境要求
 
@@ -121,7 +121,7 @@ systemctl is-active avahi-daemon
 
 ```sh
 omarchy plugin add https://github.com/shidesheng/omarchy-airplay-xiaomitv.git --enable
-omarchy bar move io.github.etroll.omarchy-airplay --section right
+omarchy bar move io.github.shidesheng.omarchy-airplay-xiaomitv --section right
 ```
 
 第一条命令会把插件以用户副本的形式安装到 `~/.config/omarchy/plugins/` 下，
@@ -142,13 +142,28 @@ omarchy bar move io.github.etroll.omarchy-airplay --section right
 ```sh
 git clone https://github.com/shidesheng/omarchy-airplay-xiaomitv.git
 cd omarchy-airplay-xiaomitv
-ln -s "$PWD" ~/.config/omarchy/plugins/io.github.etroll.omarchy-airplay
+ln -s "$PWD" ~/.config/omarchy/plugins/io.github.shidesheng.omarchy-airplay-xiaomitv
 omarchy-shell shell rescanPlugins
-omarchy bar move io.github.etroll.omarchy-airplay --section right
+omarchy bar move io.github.shidesheng.omarchy-airplay-xiaomitv --section right
 ```
 
 `~/.config/omarchy/plugins/` 下的改动通常会自动重载。如果修改 manifest 后插件没有出现，
 运行 `omarchy-shell shell rescanPlugins`。
+
+### 从旧版本升级（插件 ID 变更）
+
+插件 ID 已从 `io.github.etroll.omarchy-airplay` 改为
+`io.github.shidesheng.omarchy-airplay-xiaomitv`，避免与上游插件以及其他 fork 冲突。
+升级时重新安装并重新放置状态栏控件：
+
+```sh
+omarchy plugin remove io.github.etroll.omarchy-airplay
+omarchy plugin add https://github.com/shidesheng/omarchy-airplay-xiaomitv.git --enable
+omarchy bar move io.github.shidesheng.omarchy-airplay-xiaomitv --section right
+```
+
+升级后需要在面板里重新选择一次接收设备；本地保存的音频开关状态
+（`~/.config/omarchy-airplay/audio.state`）不受影响。
 
 ## 使用
 
@@ -186,13 +201,13 @@ AirPlay 兼容电视）会立即开始投屏。如果连接失败且电视显示
 常用 IPC 调用：
 
 ```sh
-omarchy-shell io.github.etroll.omarchy-airplay status
-omarchy-shell io.github.etroll.omarchy-airplay toggle
-omarchy-shell io.github.etroll.omarchy-airplay discover
-omarchy-shell io.github.etroll.omarchy-airplay select "客厅电视" 192.168.123.200 0c:79:55:d9:c0:a6
-omarchy-shell io.github.etroll.omarchy-airplay unselect
-omarchy-shell io.github.etroll.omarchy-airplay toggleAudio
-omarchy-shell io.github.etroll.omarchy-airplay audio
+omarchy-shell io.github.shidesheng.omarchy-airplay-xiaomitv status
+omarchy-shell io.github.shidesheng.omarchy-airplay-xiaomitv toggle
+omarchy-shell io.github.shidesheng.omarchy-airplay-xiaomitv discover
+omarchy-shell io.github.shidesheng.omarchy-airplay-xiaomitv select "客厅电视" 192.168.123.200 0c:79:55:d9:c0:a6
+omarchy-shell io.github.shidesheng.omarchy-airplay-xiaomitv unselect
+omarchy-shell io.github.shidesheng.omarchy-airplay-xiaomitv toggleAudio
+omarchy-shell io.github.shidesheng.omarchy-airplay-xiaomitv audio
 ```
 
 ## 故障排查
@@ -232,8 +247,8 @@ avahi-browse --resolve --terminate _airplay._tcp
 ### 查看插件校验结果与日志
 
 ```sh
-omarchy plugin validate ~/.config/omarchy/plugins/io.github.etroll.omarchy-airplay
-omarchy plugin list --json | jq '.[] | select(.id == "io.github.etroll.omarchy-airplay")'
+omarchy plugin validate ~/.config/omarchy/plugins/io.github.shidesheng.omarchy-airplay-xiaomitv
+omarchy plugin list --json | jq '.[] | select(.id == "io.github.shidesheng.omarchy-airplay-xiaomitv")'
 qs log -p "$OMARCHY_PATH/shell" --tail 100
 ```
 
@@ -242,7 +257,7 @@ qs log -p "$OMARCHY_PATH/shell" --tail 100
 先停止正在进行的投屏，然后按 manifest ID 卸载插件：
 
 ```sh
-omarchy plugin remove io.github.etroll.omarchy-airplay
+omarchy plugin remove io.github.shidesheng.omarchy-airplay-xiaomitv
 ```
 
 这只会删除已安装的插件副本，不会卸载 DoubleTake、移除 Avahi，也不会删除已保存的设备凭据。

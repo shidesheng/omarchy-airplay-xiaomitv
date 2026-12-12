@@ -7,7 +7,7 @@ import "i18n/I18n.js" as I18n
 
 BarWidget {
   id: root
-  moduleName: "io.github.etroll.omarchy-airplay"
+  moduleName: "io.github.shidesheng.omarchy-airplay-xiaomitv"
 
   readonly property string ctlPath: String(Qt.resolvedUrl("bin/omarchy-airplay-run")).replace(/^file:\/\//, "")
   readonly property string runnerPath: ctlPath
@@ -621,7 +621,7 @@ BarWidget {
   implicitHeight: root.verticalBar ? root.barSlotSize : button.implicitHeight
 
   IpcHandler {
-    target: "io.github.etroll.omarchy-airplay"
+    target: "io.github.shidesheng.omarchy-airplay-xiaomitv"
     function open(): void { root.open() }
     function close(): void { root.close() }
     function discover(): void { root.discover() }

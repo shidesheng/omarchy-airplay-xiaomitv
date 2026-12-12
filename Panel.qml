@@ -8,7 +8,7 @@ import "i18n/I18n.js" as I18n
 
 Panel {
   id: root
-  moduleName: "io.github.etroll.omarchy-airplay"
+  moduleName: "io.github.shidesheng.omarchy-airplay-xiaomitv"
 
   property var anchorItem: null
   property var hostWidget: null
