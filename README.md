@@ -14,6 +14,8 @@ Omarchy AirPlay 投屏插件（适配小米电视）。
 
 ![AirPlay 投屏接收设备列表](preview.png)
 
+> 英文维护者说明（安装、权限、依赖与审核要点）：[notes.md](notes.md)。
+
 ## 小米电视适配优化
 
 相比上游版本，本项目包含以下针对性修改：
@@ -65,7 +67,7 @@ Omarchy AirPlay 投屏插件（适配小米电视）。
   `xdg-desktop-portal-hyprland`。
 - [DoubleTake](https://github.com/omarroth/doubletake)，AirPlay 发送端。
 - Avahi 用于发现接收设备，包括 `avahi-daemon` 服务。
-- `jq`，仅用于查看并安全删除单台设备的已保存配对。
+- `jq`（可选），仅用于 README 中的 `omarchy plugin list --json` 示例；插件运行时不依赖 `jq`。
 - Python 3（标准 Omarchy / Arch 安装自带），用于安全、有界的本地状态与进程管理。
 - DoubleTake 所需的 GStreamer 运行时插件。
 - 可选的防火墙辅助：`ufw` 与 Polkit 的 `pkexec`。
@@ -74,7 +76,7 @@ Omarchy AirPlay 投屏插件（适配小米电视）。
 
 ```sh
 sudo pacman -S --needed \
-  avahi jq \
+  avahi \
   gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad \
   gst-plugins-ugly gst-libav \
   pipewire xdg-desktop-portal xdg-desktop-portal-hyprland
