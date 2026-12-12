@@ -152,20 +152,7 @@ omarchy bar move io.github.shidesheng.omarchy-airplay-xiaomitv --section right
 `~/.config/omarchy/plugins/` 下的改动通常会自动重载。如果修改 manifest 后插件没有出现，
 运行 `omarchy-shell shell rescanPlugins`。
 
-### 从旧版本升级（插件 ID 变更）
 
-插件 ID 已从 `io.github.etroll.omarchy-airplay` 改为
-`io.github.shidesheng.omarchy-airplay-xiaomitv`，避免与上游插件以及其他 fork 冲突。
-升级时重新安装并重新放置状态栏控件：
-
-```sh
-omarchy plugin remove io.github.etroll.omarchy-airplay
-omarchy plugin add https://github.com/shidesheng/omarchy-airplay-xiaomitv.git --enable
-omarchy bar move io.github.shidesheng.omarchy-airplay-xiaomitv --section right
-```
-
-升级后需要在面板里重新选择一次接收设备；本地保存的音频开关状态
-（`~/.config/omarchy-airplay/audio.state`）不受影响。
 
 ## 使用
 
