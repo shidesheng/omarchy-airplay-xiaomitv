@@ -271,10 +271,39 @@ Panel {
             wrapMode: Text.WordWrap
           }
 
-          Button {
+          Item {
             width: parent.width
-            text: root.audioEnabled ? root.t("sendAudioOn") : root.t("sendAudioOff")
-            onClicked: if (root.hostWidget) root.hostWidget.toggleAudio()
+            implicitHeight: Math.max(audioLabel.implicitHeight, audioSwitch.implicitHeight)
+
+            Text {
+              id: audioLabel
+              anchors.left: parent.left
+              anchors.right: audioSwitch.left
+              anchors.rightMargin: Style.spacing.sm
+              anchors.verticalCenter: parent.verticalCenter
+              text: root.t("sendAudio")
+              textFormat: Text.PlainText
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+              elide: Text.ElideRight
+            }
+
+            Switch {
+              id: audioSwitch
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              checked: root.audioEnabled
+              onToggled: {
+                if (root.hostWidget && root.hostWidget.audioEnabled !== checked)
+                  root.hostWidget.toggleAudio()
+              }
+            }
+
+            Connections {
+              target: root
+              function onAudioEnabledChanged() { audioSwitch.checked = root.audioEnabled }
+            }
           }
 
           PanelSectionHeader {
