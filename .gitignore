@@ -1,2 +1,2 @@
-*.qmlc
-.qmlls.ini
+__pycache__/
+*.py[co]
