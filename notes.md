@@ -97,6 +97,11 @@ The README also lists the Arch package names needed for a typical install.
   `~/.config/doubletake/credentials.json`, owned by DoubleTake. The plugin
   reads it to show paired state and can remove a single device entry, but it
   does not copy credentials elsewhere.
+- AirPlay pairing codes are not passed on command-line arguments. The widget
+  sends the 4-digit code to the runner over stdin; the runner validates it
+  and passes it to DoubleTake via the `DOUBLETAKE_CODE` environment variable
+  (DoubleTake's recommended mechanism), so local process listings and
+  command-line telemetry do not expose the code.
 - No credentials, screen content, or device list are sent to any server
   controlled by the plugin author.
 
@@ -149,8 +154,12 @@ Reviewers may want to confirm these points:
 - Discovery is capped at 32 IPv4 receivers and 64 KiB of output.
 - `avahi-browse` and DoubleTake run in their own process groups. The helper
   kills the whole group on timeout or when the helper is terminated.
-- DoubleTake output is capped at 64 KiB. The streaming process is launched
-  with `stdin=DEVNULL` and no artificial session timeout (`--timeout 0`).
+- DoubleTake output is capped at 64 KiB and the deadline is enforced for the
+  whole process group, including after the direct child exits while descendant
+  processes still hold the output pipes open. In that case the runner drains
+  briefly, then kills the group on timeout or output-cap violation.
+- The streaming process is launched with `stdin=DEVNULL` and no artificial
+  session timeout (`--timeout 0`).
 - The DoubleTake executable setting must be either `doubletake` or an
   absolute path ending in `/doubletake`; it cannot be an arbitrary command.
 - The capture codec, hardware encoder, FPS, latency, and port range are

@@ -1,38 +1,72 @@
 #!/usr/bin/env python3
-import os,selectors,signal,subprocess,sys,time
-MAX=65536
+import os,re,selectors,signal,subprocess,sys,time
+MAX=65536; DRAIN=5
 def stop(p):
  try: os.killpg(p.pid,signal.SIGTERM)
- except ProcessLookupError:return
- try:p.wait(2)
- except subprocess.TimeoutExpired:
-  try:os.killpg(p.pid,signal.SIGKILL)
-  except ProcessLookupError:pass
+ except ProcessLookupError: pass
+ else:
+  try:p.wait(2)
+  except subprocess.TimeoutExpired:
+   try: os.killpg(p.pid,signal.SIGKILL)
+   except ProcessLookupError: pass
+   try:p.wait(2)
+   except Exception: pass
+ try:p.wait(0)
+ except Exception: pass
+def read_pair_code():
+ data=b""
+ while len(data)<16:
+  chunk=os.read(0,16-len(data))
+  if not chunk:break
+  data+=chunk
+ code=data.decode("utf-8","strict").strip()
+ if not re.fullmatch(r"\d{4}",code):raise SystemExit(2)
+ return code
 def main():
- a=sys.argv[1:]; timeout=12
- if len(a)>=3 and a[0]=="--timeout" and a[2]=="--":
-  timeout=int(a[1]); cmd=a[3:]
- else:cmd=[os.path.join(os.path.dirname(os.path.realpath(__file__)),"omarchy-airplay-ctl")]+a
+ a=sys.argv[1:]; timeout=12; pair_code=None; cmd=None; i=0
+ while i < len(a):
+  tok=a[i]
+  if tok=="--timeout" and i+1 < len(a):
+   timeout=int(a[i+1]); i+=2; continue
+  if tok=="--pair-code-stdin":
+   if pair_code is None: pair_code=read_pair_code()
+   i+=1; continue
+  if tok=="--":
+   cmd=a[i+1:]; break
+  # No explicit command delimiter: preserve legacy behavior (args are ctl args).
+  cmd=[os.path.join(os.path.dirname(os.path.realpath(__file__)),"omarchy-airplay-ctl")]+a[i:]
+  break
+ else:
+  cmd=[os.path.join(os.path.dirname(os.path.realpath(__file__)),"omarchy-airplay-ctl")]
  if not cmd:raise SystemExit(2)
- p=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+ env=os.environ.copy()
+ if pair_code is not None:
+  env["DOUBLETAKE_CODE"]=pair_code
+ p=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,env=env)
  def handler(*_):stop(p);raise SystemExit(143)
  signal.signal(signal.SIGTERM,handler);signal.signal(signal.SIGINT,handler)
  deadline=time.monotonic()+timeout if timeout else None
  out=bytearray();err=bytearray();sel=selectors.DefaultSelector();sel.register(p.stdout,selectors.EVENT_READ,"out");sel.register(p.stderr,selectors.EVENT_READ,"err")
- while p.poll() is None:
-  if deadline and time.monotonic()>deadline:stop(p);sys.stderr.write("Process timed out\n");raise SystemExit(124)
+ drain_deadline=None
+ while sel.get_map():
+  now=time.monotonic()
+  if deadline and now>deadline:
+   stop(p);sys.stderr.write("Process timed out\n");raise SystemExit(124)
+  if p.poll() is not None and drain_deadline is None:
+   drain_deadline=now+DRAIN
+  if drain_deadline and now>drain_deadline:
+   stop(p);sys.stderr.write("Process output drain timed out\n");raise SystemExit(124)
   for key,_ in sel.select(.2):
    data=os.read(key.fileobj.fileno(),4096)
-   if data:
-    if key.data=="out":out.extend(data)
-    else:err.extend(data)
-  if len(out)>MAX or len(err)>MAX:stop(p);sys.stderr.write("Process output exceeded limit\n");raise SystemExit(125)
- while sel.get_map():
-  for key,_ in sel.select(0):
-   data=os.read(key.fileobj.fileno(),4096)
-   if not data:sel.unregister(key.fileobj);continue
+   if not data:
+    try:sel.unregister(key.fileobj)
+    except Exception:pass
+    continue
    if key.data=="out":out.extend(data)
    else:err.extend(data)
- if len(out)>MAX or len(err)>MAX:raise SystemExit(125)
+   if len(out)>MAX or len(err)>MAX:
+    stop(p);sys.stderr.write("Process output exceeded limit\n");raise SystemExit(125)
+ if len(out)>MAX or len(err)>MAX:
+  stop(p);sys.stderr.write("Process output exceeded limit\n");raise SystemExit(125)
  sys.stdout.buffer.write(out);sys.stderr.buffer.write(err);raise SystemExit(p.returncode)
 if __name__=="__main__":main()

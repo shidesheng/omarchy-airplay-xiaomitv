@@ -235,15 +235,21 @@ BarWidget {
     if (/^[0-9A-Fa-f:]{2,64}$/.test(root.selectedDeviceId)) command.push("-device-id", root.selectedDeviceId)
     command.push("-port-range", portRange, "-video-codec", codec, "-hwaccel", encoder, "-fps", String(fps), "-target-latency-ms", String(latency))
     if (!root.audioEnabled) command.push("-no-audio")
-    if (pairCode !== "") command.push("-pair", "-code", pairCode)
-    return [root.runnerPath, "--timeout", "0", "--"].concat(command)
+    // Do not pass the pairing code on argv: local process listings could expose it.
+    // The runner reads it from stdin and forwards it via DOUBLETAKE_CODE.
+    if (pairCode !== "") command.push("-pair")
+    var runner = [root.runnerPath, "--timeout", "0"]
+    if (pairCode !== "") runner.push("--pair-code-stdin")
+    return runner.concat(["--"]).concat(command)
   }
 
   function launchStream(pairCode) {
     root.streamError = ""
     root.deliberateStop = false
-    var command = root.streamCommand(pairCode || "")
+    var cleanPairCode = String(pairCode || "")
+    var command = root.streamCommand(cleanPairCode)
     if (command === null) { root.streamError = "Invalid DoubleTake settings"; root.injectPanel(); return "invalid-settings" }
+    mirrorProcess.pendingPairCode = cleanPairCode
     mirrorProcess.command = command
     mirrorProcess.running = true
     root.notify(root.t("mirroringTitle"), root.t("connecting", { name: root.selectedName }))
@@ -576,7 +582,16 @@ BarWidget {
   Process {
     id: mirrorProcess
     property string errText: ""
+    property string pendingPairCode: ""
+    stdinEnabled: true
     stderr: StdioCollector { waitForEnd: true; onStreamFinished: mirrorProcess.errText = text }
+    onStarted: {
+      if (mirrorProcess.pendingPairCode !== "") {
+        write(mirrorProcess.pendingPairCode)
+        mirrorProcess.pendingPairCode = ""
+      }
+      stdinEnabled = false
+    }
     onExited: function(code) {
       var wasDeliberate = root.deliberateStop
       root.deliberateStop = false
