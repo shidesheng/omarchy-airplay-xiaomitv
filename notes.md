@@ -157,7 +157,8 @@ Reviewers may want to confirm these points:
 - DoubleTake output is capped at 64 KiB and the deadline is enforced for the
   whole process group, including after the direct child exits while descendant
   processes still hold the output pipes open. In that case the runner drains
-  briefly, then kills the group on timeout or output-cap violation.
+  briefly, then terminates the group on timeout or output-cap violation and
+  escalates to SIGKILL if descendants remain after the direct child exits.
 - The streaming process is launched with `stdin=DEVNULL` and no artificial
   session timeout (`--timeout 0`).
 - The DoubleTake executable setting must be either `doubletake` or an
