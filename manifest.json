@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.shidesheng.omarchy-airplay-xiaomitv",
   "name": "AirPlay Mirror",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "author": "Karl Løland",
   "license": "MIT",
   "description": "Discover AirPlay receivers and mirror the Omarchy desktop with DoubleTake.",

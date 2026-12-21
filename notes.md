@@ -166,7 +166,9 @@ Reviewers may want to confirm these points:
   credentials behind.
 - Firewall authorization captures the receiver address/device ID/port range at
   the time authorization starts and saves that exact rule on success, so later
-  UI selection changes cannot mis-record or mis-target the rule.
+  UI selection changes cannot mis-record or mis-target the rule. While an
+  authorization/save operation is in flight, the UI rejects/blocks additional
+  requests, preventing a second request from overwriting the in-flight target.
 - The streaming process is launched with `stdin=DEVNULL` and no artificial
   session timeout (`--timeout 0`).
 - The DoubleTake executable setting must be either `doubletake` or an

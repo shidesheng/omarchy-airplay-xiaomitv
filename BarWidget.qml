@@ -44,6 +44,7 @@ BarWidget {
   // stays centered, and keep the horizontal status slot on top/bottom bars.
   readonly property bool verticalBar: root.vertical
   readonly property real barSlotSize: root.vertical ? root.barSize : Style.bar.statusSlot
+  readonly property bool firewallBusy: firewallAllowProcess.running || firewallSaveProcess.running
   readonly property string barEdge: root.fixedEdge
 
   readonly property var mirroredProperties: [
@@ -147,6 +148,7 @@ BarWidget {
 
   function allowSelectedReceiver() {
     if (root.selectedDeviceId === "" || root.selectedAddress === "") return "no-receiver"
+    if (root.firewallBusy) return "authorizing-firewall"
     root.firewallError = ""
     firewallAllowProcess.targetDeviceId = root.selectedDeviceId
     firewallAllowProcess.targetAddress = root.selectedAddress
@@ -431,7 +433,13 @@ BarWidget {
     }
   }
 
-  Process { id: firewallSaveProcess }
+  Process {
+    id: firewallSaveProcess
+    onExited: function(code) {
+      if (code !== 0) root.firewallError = root.t("firewallAllowFailed")
+      root.injectPanel()
+    }
+  }
 
   Process {
     id: firewallLookupForForgetProcess
