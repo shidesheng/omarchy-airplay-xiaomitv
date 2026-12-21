@@ -159,6 +159,14 @@ Reviewers may want to confirm these points:
   processes still hold the output pipes open. In that case the runner drains
   briefly, then terminates the group on timeout or output-cap violation and
   escalates to SIGKILL if descendants remain after the direct child exits.
+- `omarchy-airplay-ctl` refuses unsafe ownership/type for `~/.config/doubletake`
+  and `~/.config/omarchy-airplay` state, and it also hardens legacy
+  group/other-readable state files/directories (chmod back to 0600/0700) when
+  reading them, so routine pairing checks do not leave stale readable
+  credentials behind.
+- Firewall authorization captures the receiver address/device ID/port range at
+  the time authorization starts and saves that exact rule on success, so later
+  UI selection changes cannot mis-record or mis-target the rule.
 - The streaming process is launched with `stdin=DEVNULL` and no artificial
   session timeout (`--timeout 0`).
 - The DoubleTake executable setting must be either `doubletake` or an

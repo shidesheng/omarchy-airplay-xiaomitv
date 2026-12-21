@@ -148,8 +148,11 @@ BarWidget {
   function allowSelectedReceiver() {
     if (root.selectedDeviceId === "" || root.selectedAddress === "") return "no-receiver"
     root.firewallError = ""
-    firewallAllowProcess.command = [root.runnerPath, "--timeout", "120", "--", "pkexec", "/usr/bin/ufw", "allow", "from", root.selectedAddress,
-      "to", "any", "port", String(root.setting("portRange", "60000-60010")).replace("-", ":"), "proto", "udp"]
+    firewallAllowProcess.targetDeviceId = root.selectedDeviceId
+    firewallAllowProcess.targetAddress = root.selectedAddress
+    firewallAllowProcess.targetPortRange = String(root.setting("portRange", "60000-60010"))
+    firewallAllowProcess.command = [root.runnerPath, "--timeout", "120", "--", "pkexec", "/usr/bin/ufw", "allow", "from", firewallAllowProcess.targetAddress,
+      "to", "any", "port", firewallAllowProcess.targetPortRange.replace("-", ":"), "proto", "udp"]
     firewallAllowProcess.running = true
     root.injectPanel()
     return "authorizing-firewall"
@@ -411,14 +414,17 @@ BarWidget {
   Process {
     id: firewallAllowProcess
     property string errText: ""
+    property string targetDeviceId: ""
+    property string targetAddress: ""
+    property string targetPortRange: ""
     stderr: StdioCollector { waitForEnd: true; onStreamFinished: firewallAllowProcess.errText = text }
     onExited: function(code) {
       if (code === 0) {
-        firewallSaveProcess.command = [root.ctlPath, "firewall-save", root.selectedDeviceId, root.selectedAddress,
-          String(root.setting("portRange", "60000-60010"))]
+        firewallSaveProcess.command = [root.ctlPath, "firewall-save", firewallAllowProcess.targetDeviceId, firewallAllowProcess.targetAddress,
+          firewallAllowProcess.targetPortRange]
         firewallSaveProcess.running = true
-        root.firewallManaged = true
-        root.notify(root.t("firewallAllowedTitle"), root.t("firewallAllowed", { address: root.selectedAddress }))
+        if (firewallAllowProcess.targetDeviceId === root.selectedDeviceId) root.firewallManaged = true
+        root.notify(root.t("firewallAllowedTitle"), root.t("firewallAllowed", { address: firewallAllowProcess.targetAddress }))
       } else root.firewallError = root.t("firewallAllowFailed")
       firewallAllowProcess.errText = ""
       root.injectPanel()
