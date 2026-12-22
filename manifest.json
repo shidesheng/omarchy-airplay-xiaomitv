@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "io.github.shidesheng.omarchy-airplay-xiaomitv",
-  "name": "AirPlay Mirror",
-  "version": "0.3.4",
+  "name": "AirPlay Mirror (适配小米电视 / Xiaomi TV)",
+  "version": "0.3.5",
   "author": "Karl Løland",
   "license": "MIT",
-  "description": "Discover AirPlay receivers and mirror the Omarchy desktop with DoubleTake.",
+  "description": "适配小米电视的 AirPlay 桌面镜像：免强制 PIN、使用电视广播端口、可独立开关发送音频；Xiaomi TV and AirPlay receiver mirroring via DoubleTake.",
   "kinds": [
     "bar-widget"
   ],
@@ -13,14 +13,16 @@
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "AirPlay Mirror",
+    "displayName": "AirPlay Mirror (适配小米电视)",
     "description": "Discover, select, pair, start and stop AirPlay screen mirroring from the bar.",
     "category": "System",
     "aliases": [
       "airplay",
       "screen mirror",
       "doubletake",
-      "apple tv"
+      "apple tv",
+      "xiaomi tv",
+      "小米电视"
     ],
     "allowMultiple": false,
     "defaultSection": "right",
